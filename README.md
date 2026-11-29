@@ -434,3 +434,11 @@ For executable bugs, I seek a reproducible failure on the upstream base, a narro
 - **Problem:** An obsolete configuration invoked the removed `codex mcp-server` command and could break Claude Code start-up.
 - **Fix:** I proposed removing the obsolete server registration in [#303](https://github.com/trailofbits/skills/pull/303) after `selimacerbas` reported the start-up failure in [#301](https://github.com/trailofbits/skills/issues/301). The maintainer shipped the removal in the broader #306 clean-up.
 - **Proof:** Plugin loadability, metadata, shell, Bats, JavaScript and temporary Git fixture checks covered the change.
+
+<a name="centrifuge-apps-functions-1--pinning-api-cors-hostname-validation"></a>
+
+### 54. [Centrifuge Apps Functions #1 — Pinning API CORS hostname validation](https://github.com/centrifuge/apps-functions/pull/1)
+
+- **Problem** — The v3 pinning worker compared raw `Origin` strings with permissive regular expressions. The patterns did not enforce hostname boundaries, so unrelated origins that shared text with an allowlisted domain could pass the worker’s CORS check.
+- **Fix** — Parse the origin as a URL and require HTTPS for exact matches to a configured domain or its subdomains. Keep HTTP on the exact `localhost` hostname for local development and reject malformed origins.
+- **Proof** — Three worker regressions cover an allowed apex domain and two hostname boundary checks. The [maintainer reported 55 passing unit tests and confirmed both rejection cases failed on the upstream base](https://github.com/centrifuge/apps-functions/pull/1#pullrequestreview-6086406075). [Merged on 27 November 2026](https://github.com/centrifuge/apps-functions/pull/1#event-37457075893) as [`c9b2ac5`](https://github.com/centrifuge/apps-functions/commit/c9b2ac52e3037c8166b55eaf1756c4188a2ae4ed).
