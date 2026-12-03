@@ -442,3 +442,19 @@ For executable bugs, I seek a reproducible failure on the upstream base, a narro
 - **Problem** — The v3 pinning worker compared raw `Origin` strings with permissive regular expressions. The patterns did not enforce hostname boundaries, so unrelated origins that shared text with an allowlisted domain could pass the worker’s CORS check.
 - **Fix** — Parse the origin as a URL and require HTTPS for exact matches to a configured domain or its subdomains. Keep HTTP on the exact `localhost` hostname for local development and reject malformed origins.
 - **Proof** — Three worker regressions cover an allowed apex domain and two hostname boundary checks. The [maintainer reported 55 passing unit tests and confirmed both rejection cases failed on the upstream base](https://github.com/centrifuge/apps-functions/pull/1#pullrequestreview-6086406075). [Merged on 27 November 2026](https://github.com/centrifuge/apps-functions/pull/1#event-37457075893) as [`c9b2ac5`](https://github.com/centrifuge/apps-functions/commit/c9b2ac52e3037c8166b55eaf1756c4188a2ae4ed).
+
+<a name="sourcify-3002--cooldown-for-failed-similarity-verification"></a>
+
+### 55. [Sourcify #3002 — cooldown for failed similarity verification](https://github.com/argotorg/sourcify/pull/3002)
+
+- **Problem** — The similarity verifier deduplicated jobs while they were running. Once a lookup finished with `no_similar_match_found`, an immediate retry for the same chain and address could fetch the bytecode again and queue another search.
+- **Fix** — Check the most recent completed no-match result before fetching bytecode or creating a job. Return HTTP `429` with the remaining wait in `Retry-After` during a configurable cooldown. Transient errors remain eligible for retry.
+- **Proof** — Two HTTP regressions exercised the real worker with an empty candidate database and with candidates that did not match. In both cases, the immediate retry returned `202` on the upstream base and `429` with the fix. The PR reports **38 passing focused tests**, including **13 new cases**. Merged into `staging` on 10 November 2026 as [`5ed00a6`](https://github.com/argotorg/sourcify/commit/5ed00a6f625bcf8153abce4779157bcd73115ddd).
+
+<a name="blobkit-116--standard-ethers-wallets-for-direct-blob-submission"></a>
+
+### 56. [BlobKit #116 — standard ethers wallets for direct blob submission](https://github.com/ETHCF/blobkit/pull/116)
+
+- **Problem** — Direct EIP-7594 submission unconditionally called `signRawTransaction`, a custom method that standard ethers wallets do not expose. A normal wallet could fail before the SDK broadcast the transaction.
+- **Fix** — Make the custom method optional. Standard ethers wallets sign the digest of the serialised transaction with their existing signing key. Custom raw transaction signers keep their original path, and unsupported signers return a clear error.
+- **Proof** — Three tests in the merged change recover the expected wallet address from its signature, confirm custom signers receive the original transaction bytes, and check the error for unsupported signers. Merged into `main` on 9 November 2026 as [`a605272`](https://github.com/ETHCF/blobkit/commit/a605272cc9efcf799025ff89aeb1f474cd8f6d02).
